@@ -169,6 +169,39 @@ class ScriptManager {
         this.scripts.lastUpdated         := A_TickCount
     }
 
+    ; Redraws the scripts list and restores rows selected by the user
+    UpdateScripts(*) {
+        Critical(-1)
+        selected := Map()
+        focused  := ''
+        row      := 0
+
+        while (row := this.scripts.GetNext(row))
+            selected.Set(this.scripts.GetText(row), true)
+
+        if (row := this.scripts.GetNext(0, 'Focused'))
+            focused := this.scripts.GetText(row)
+
+        this.RedrawScripts()
+
+        ; Rows are matched by path: their order and count may have changed
+        current := 0
+        loop this.scripts.GetCount() {
+            script := this.scripts.GetText(A_Index)
+            if !selected.Has(script)
+                continue
+
+            this.scripts.Modify(A_Index, 'Select')
+            if (!current || script == focused)
+                current := A_Index
+        }
+
+        if current {
+            this.scripts.Modify(current, 'Focus Vis')
+            this.UpdateScriptButtons(this.scripts, this.scripts.GetText(current, 2))
+        }
+    }
+
     RefreshScripts(*) {
         this.RedrawScripts()
         this.scripts.edit.value := ''
@@ -226,6 +259,10 @@ class ScriptManager {
         state := l.GetText(row, 2)  
         l.edit.value  := path
         
+        this.UpdateScriptButtons(l, state)
+    }
+
+    UpdateScriptButtons(l, state) {
         if (state = 'disabled') {
             l.btns.add.Color(this.colors['enabled']).text := 'Enable'
             l.btns.add.default := true
@@ -400,7 +437,7 @@ class ScriptManager {
         if (A_TickCount - this.scripts.lastUpdated < timeoutMs)
             return false
         
-        SetTimer(this._Fn('RedrawScripts'), -timeoutMs)
+        SetTimer(this._Fn('UpdateScripts'), -timeoutMs)
         return true
     }
 
