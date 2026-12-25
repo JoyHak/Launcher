@@ -169,8 +169,4 @@ if (A_Args.length) {
     WriteAndExit()
 } else {
     ScriptManager()
-    
-    ; Hotkey('$^+s', (*) => ScriptManager())
-    Hotkey('$^+s', (*) => Reload())
-    Hotkey('$^+d', (*) => ExitApp())
 }
