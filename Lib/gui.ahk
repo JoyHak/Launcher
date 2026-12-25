@@ -64,6 +64,7 @@ class ScriptManager {
         this.vars.btns := {}
         ui.Button(new,         '&Add',                 r(this.vars.btns, 'add'),     f('AddVariable'))
         ui.Button(,            'Remove',               r(this.vars.btns, 'remove'),  f('RemoveVariables'))
+        ui.Button('w30',       '&?',,                                                MsgVarsHelp)
         
         ui.AddText('xm y+30',  'Saved scripts:')
         ui.List('w800 r10',   ['Path', 'State'],       r(this, 'scripts'),  f('LoadScriptValue'))
@@ -88,7 +89,7 @@ class ScriptManager {
         ui.Button(,    '&Refresh',   r(this.scripts.btns, 'refresh'), f('Refresh'))
         ui.Button(,    '&Save', ,    WriteAll)
         ui.Button(,    'Res&tore',,  (*) => (RestoreAll(), this.Refresh()))
-        ui.Button('w30',     '&?',,  PrintHelp)
+        ui.Button('w30',     '&?',,  MsgHelp)
         
         this.status := ui.AddText(new ' w760')
         
