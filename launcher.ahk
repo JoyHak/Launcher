@@ -12,13 +12,13 @@ PrintHelp(*) {
     ~Launch saved scripts and applications.
     Copyright (c) 2026 Rafaello
     https://github.com/JoyHak/Launcher~
-    
+
     #Usage:#
       launcher --param=script1~[;script2;script3...]~
       launcher --param=@file
       launcher -switch
       launcher __variable__=value
-    
+
 )'
     synopsis := '
     (`
@@ -26,43 +26,43 @@ PrintHelp(*) {
       --add      add script(s)
       --enable   enable script(s) or
                  add script(s) and enable
-                 
+
       --disable  disable script(s) or
                  add script(s) and disable
-      
+
       --run      run enabled script(s)
       --close    close running script(s)
       --remove   remove saved script(s)
-      
+
       --sep      set separator between scripts
 
     #Switches:#
       -autorun         run all enabled scripts
       -autoclose       close all running scripts
-      
+
       -vars            show saved variables
       -scripts         show saved scripts
       -vars-clear      clear saved variables
       -scripts-clear   clear saved scripts
-      
+
       -save            write all data to the drive.
                        ~Typically data is written to disk after all params
                        parameters have been processed to reduce disk usage.~
-                   
+
       -restore         restore all data from the drive.
-                       ~If -save was passed, restores previous version. 
+                       ~If -save was passed, restores previous version.
                        Otherwise updates the data in memory from disk.~
-      
+
       -verbose         show additional messages
       -help, -h, -?    show this help message
-      
+
     Pass one or more scripts, separated by `;`
       launcher --run=quickswitch`;`radify
 
     Separator can be changed:
       launcher --sep=`^` --run=quickswitch`^`radify
       launcher --run=arrows`^`chars  separator is saved
-      
+
       Special batch/powershell symbols can be escaped via `quotes`:
       launcher --sep='|'
       launcher --sep=`"|"`
@@ -70,7 +70,7 @@ PrintHelp(*) {
     You can specify full path or filename only:
       launcher --run=quickswitch
       launcher --run=C:\Ahk\quickswitch
-      
+
 )'
     examples := '
     (`
@@ -92,49 +92,49 @@ PrintHelp(*) {
         C:\%myvar%\s4.ahk
 
       It can be passed to any parameter.
-    
+
     #Parameters|switches# order affects events sequence:
       launcher -autoclose --run=quickswitch    close all scripts, then launch quickswitch
       launcher --run=quickswitch -autoclose    launch quickswitch, then close all scripts
       launcher --add=@list.ini -autoclose      save multiple scripts and run them
-    
+
     Assigned __variable__ will be saved:
       launcher mainDir=C:\Scripts\DarkGui
       launcher --run=%mainDir%\DarkTheme.ahk
-    
+
       New value can contain variable too:
       launcher mainDir=%A_ScriptDir%\DarkGui
-    
+
       Value can be changed on the fly:
         launcher AhkDir=C:\Ahk --run=%AhkDir%\quickswitch AhkDir=C:\Scripts --run=%AhkDir%\radify
-      
+
       Variable can be removed:
         launcher AhkDir=
         launcher AhkDir=__unset__
-       
+
       You can use AutoHotkey built-in/saved/environment variables anywhere:
         launcher --run=%A_ScriptFullPath% --run=%A_ScriptDir%\quickswitch.ahk
         launcher --close=%TEMP%\junk.ahk --run=%A_Temp%\junk.ahk
         launcher --add=%ConEmuDir%\update.py
-        
+
       ...and include them to @file:
         C:\%A_Temp%\script.ahk     line from @list.ini
         launcher --add=@list.ini   will add `"C:\%A_Temp%\script.ahk"`
 
 )'
-    
+
     msg := usage . synopsis . examples
 
-    msg := 
+    msg :=
       msg.Color([
         '(@(file|list\.ini))',    'yellow',   ; list
         '(mainDir|AhkDir)(?=\=)', 'purple',   ; variables names
         '(%[^%]+%)',              'blue',     ; variables values
         '(\-+[\-\w]+)(?=[ =])',   'cyan',     ; switches
-        '\*\*([^\*]+)\*\*',       'crimson',  
-        '__([^_]+)__',            'magenta',  
+        '\*\*([^\*]+)\*\*',       'crimson',
+        '__([^_]+)__',            'magenta',
         '~',                      'gray',
-        '``',                     'green', 
+        '``',                     'green',
         '#',                      'orange'
       ]).Print()
 }
@@ -148,7 +148,7 @@ MsgHelp(*) {
       Can be relative to the Launcher directory: Lib\Core.ahk
       Adds paths from the file if it is prefixed with @ (see below):
       @C:\list.txt, @myscripts.txt
-    
+
     Load
       Reads all paths from specified file and adds them.
       It may contain paths, variables and
@@ -159,17 +159,17 @@ MsgHelp(*) {
 
     Remove
       Forgets script(s). Removes them and disables autorun.
-    
+
     Disable
-      Disables script(s). 
+      Disables script(s).
       Disables "Run", "Close", autorun and other operations.
-      
+
     Run
       Launches script(s) if they are not disabled.
 
     Close
       Closes script(s) even if they are disabled but still running.
-      
+
     Refresh
       Updates visible information: scripts, states, variables.
 )')
@@ -179,20 +179,20 @@ MsgVarsHelp(*) {
     MsgBox('
     (`
     In addition to environment variables, you can add your own variable.
-    It can be used to give a name to any path, file or as shortland:  
+    It can be used to give a name to any path, file or as shortland:
       mainDir=C:\Scripts\DarkGui
       ahk=AutoHotkey
-      
+
     You can include variables in "script path" field below.
     Add and Remove scripts by using variables and names.
     Load file, that contains variables inside:
       %mainDir%\GUI.ahk
       %mainDir%\Core.ahk
-    
+
     Variable can be removed by entering empty value or "unset":
         mainDir=
         mainDir=unset
-        
+
         or you can select any variable and press Remove.
 )')
 }

@@ -2,12 +2,12 @@ ParseScripts(scriptsList, separator := ';', state := 'enabled') {
     _scripts := Map()
     if !(scriptsList && separator)
         return _scripts
-    
+
     ParseArgScripts:
     for script in scriptsList.Split(separator) {
         if !script
             continue
-            
+
         script := ExpandVariables(script.Normalize())
 
         if FileExist(script) {
@@ -15,7 +15,7 @@ ParseScripts(scriptsList, separator := ';', state := 'enabled') {
             _scripts.Set(script, state)
             continue ParseArgScripts
         }
-        
+
         SearchScript:
         for path in Scripts {
             if path.ShortName(1).Find(script) {
@@ -24,10 +24,10 @@ ParseScripts(scriptsList, separator := ';', state := 'enabled') {
                 continue ParseArgScripts
             }
         }
-        
+
         Warning(script, 'Script not found')
-    } 
-    
+    }
+
     return _scripts
 }
 
@@ -35,8 +35,8 @@ ParseFile(path, separator := ';', state := 'enabled') {
     if !FileExist(path) {
         Warning(path, 'File not found')
         return Map()
-    } 
-    
+    }
+
     Verbose('Get scripts from "' path '"')
     lines := StrReplace(FileRead(path), '`n', separator)
     return ParseScripts(lines, separator, state)
@@ -44,20 +44,20 @@ ParseFile(path, separator := ';', state := 'enabled') {
 
 ParseCommandLine() {
     global IsConsole := AttachConsole()
-    
+
     ParseArgs:
     for args in A_Args {
         pair := args.Split('=')
         arg  := pair[1]
-        
+
         GetValue() {
             if pair.Has(2)
                 return pair[2].Normalize()
-                
+
             Err('Missing value for "' arg '"', 'Parameter')
             ExitApp(3)
         }
-        
+
         GetScripts(state := 'enabled') {
             path := ExpandVariables(GetValue())
 
@@ -67,28 +67,28 @@ ParseCommandLine() {
                 return ParseScripts(path, Vars['scriptsSep'], state)
             }
         }
-        
-        switch arg, false {  ; case-insensitive comparison    
+
+        switch arg, false {  ; case-insensitive comparison
         case '-autorun':
-            RunScripts(Scripts)    
+            RunScripts(Scripts)
         case '-autoclose':
             CloseScripts(Scripts)
         case '-vars':
             Vars
               .ToGrid(['Name', 'Value'])
               .Color([
-                'm)', 
+                'm)',
                 '(^\s+Name| Value\s*$)', 'gray'
               ])
               .Print()
-            
+
         case '-scripts':
             _scripts := Map()
             running  := GetRunningScripts()
-            
+
             for script, state in Scripts {
                 state := running.Get(script, state)
-                
+
                 switch state, false {
                 case 'disabled':
                     icon  := 'x'
@@ -99,11 +99,11 @@ ParseCommandLine() {
                 case 'unset':
                     continue
                 }
-                
+
                 _scripts.Set(icon ' ' script, state)
             }
-            
-            ; Color codes will break grid alignment, 
+
+            ; Color codes will break grid alignment,
             ; so they are added after all ToGrid() calculations
             _scripts
               .ToGrid(['  Path', 'State'])
@@ -115,80 +115,80 @@ ParseCommandLine() {
                 '(^\s+Path| State\s*$)', 'gray'
               ])
               .Print()
-            
+
         case '-vars-clear':
             Vars.Clean('variables')
         case '-scripts-clear':
             Scripts.Clean('scripts')
-            
+
         case '-verbose':
             global IsVerbose := true
-        
-        case '-save': 
+
+        case '-save':
             WriteAll()
-        case '-restore': 
+        case '-restore':
             RestoreAll()
-            
+
         case '-help', '-h', '-?':
-            PrintHelp()    
+            PrintHelp()
         case '--sep':
-            Vars['scriptsSep'] := GetValue() 
+            Vars['scriptsSep'] := GetValue()
             Verbose('Set separator: ' GetValue())
 
         case '--run':
             RunScripts(GetScripts())
         case '--close':
             CloseScripts(GetScripts())
-            
+
         case '--add', '--enable':
             for script, state in GetScripts() {
                 Scripts.Set(script, 'enabled')
                 Verbose('Add "' script '"')
             }
-            
+
         case '--disable':
             for script, state in GetScripts() {
                 Scripts.Set(script, 'disabled')
                 Verbose('Disable"' script '"')
             }
-            
+
         case '--remove':
             for script, state in GetScripts() {
                 if !Scripts.Has(script) {
                     Warning('Cannot remove non-saved script: "' script '"', 'Script')
                     continue ParseArgs
                 }
-                
+
                 Scripts.Set(script, 'unset')
                 Verbose('Remove "' script '"')
             }
-            
+
         default:
             ; Try to assign variable=value
             if arg = 'scriptsSep' {
-                continue ParseArgs 
+                continue ParseArgs
             }
-                
+
             if !pair.Has(2) {
                 ; No value, not a variable
-                Err('Unknown parameter "' arg '"', 'Parameter') 
+                Err('Unknown parameter "' arg '"', 'Parameter')
                 ExitApp(2)
             }
-            
+
             value := GetValue()
-            
+
             ; Check for removing variable
             if ((value = '' || value = 'unset')) {
                 if !Vars.Has(arg) {
                     Warning('Value for ' arg ' is empty', 'Value')
                     continue ParseArgs
                 }
-                
+
                 Vars[arg] := 'unset'
                 Verbose('Remove ' arg '=' Vars[arg])
                 continue ParseArgs
             }
-            
+
             Vars[arg] := ExpandVariables(value)
             Verbose('Assign ' arg '=' Vars[arg])
         }
