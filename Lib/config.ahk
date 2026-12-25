@@ -70,7 +70,7 @@ RestoreAll(*) {
 ExpandVariables(path) {
     ; Performs a dereference of all built-in, declared and env. variables
     ; Returns the path without variables
-    pos  := 0
+    pos := 0
     
     while (pos := path.Match("%(\w+)%", &match, ++pos)) {
         var := match[1]
@@ -82,7 +82,7 @@ ExpandVariables(path) {
             path := path.Replace("%" var "%", EnvGet(var))
         } else {
             Err('Unassigned variable: %' var '%.`nPath: "' path '"', 'Variable')
-            ExitApp(3)
+            ExitApp(4)
         }
     }
     

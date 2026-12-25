@@ -55,7 +55,7 @@ ParseCommandLine() {
                 return pair[2].Normalize()
                 
             Err('Missing value for "' arg '"', 'Parameter')
-            ExitApp(2)
+            ExitApp(3)
         }
         
         GetScripts(state := 'enabled') {
@@ -172,7 +172,7 @@ ParseCommandLine() {
             if !pair.Has(2) {
                 ; No value, not a variable
                 Err('Unknown parameter "' arg '"', 'Parameter') 
-                continue ParseArgs
+                ExitApp(2)
             }
             
             value := GetValue()
