@@ -74,11 +74,13 @@ class ScriptManager {
 
         ui.Label(          , 'yp-4 w100', 'Name:',     r(this.vars, 'edit'))
         ui.Label('x+m yp+4', 'yp-4 w550', 'Value:',    r(this.vars, 'content'))
+        this.vars.edit.DebounceEvent('Change', 500, 'UpdateVariableValue', this.vars)
+        this.vars.edit._waitForAdding := false
 
         this.vars.btns := {}
-        ui.Button(new,         '&Add',                 r(this.vars.btns, 'add'),     f('AddVariable'))
-        ui.Button(,            'Remove',               r(this.vars.btns, 'remove'),  f('RemoveVariables'))
-        ui.Button('w30',       '&?',,                                                MsgVarsHelp)
+        ui.Button(new,         'A&dd',                 r(this.vars.btns, 'add'),     f('AddVariable'))
+        ui.Button(,            'R&emove',              r(this.vars.btns, 'remove'),  f('RemoveVariables'))
+        ui.Button('w30',       '?',,                                                 MsgVarsHelp)
 
         ui.AddText('xm y+30',  'Saved scripts:')
         ui.List('w800 r10',   ['Path', 'State'],       r(this, 'scripts'),  f('LoadScriptValue'))
@@ -86,7 +88,7 @@ class ScriptManager {
         ui.Label(,new ' w700', 'Script or file &path:',r(this.scripts, 'edit'))
         ui.Button(,            '&Browse', ,  f('BrowsePath'))
 
-        this.scripts.edit.DebounceEvent('Change', 500, 'ParsePath', this.scripts)  ; debounce calls
+        this.scripts.edit.DebounceEvent('Change', 500, 'UpdateScriptValue', this.scripts)
         this.scripts.edit._waitForAdding := false
 
         ui.Label(,'yp-4 w30 Limit1','Separator:',      r(this, 'sep'))
@@ -132,11 +134,15 @@ class ScriptManager {
 
             this.vars.Add('', name, value)
         }
-
-        this.vars.ModifyCol()  ; Auto-size each column
-        this.vars.edit.value := ''
-        this.vars.content.value := ''
-        this.vars.btns.remove.enabled := false
+        
+        if !this.vars.edit._waitForAdding {
+            this.vars.ModifyCol()  ; Auto-size each column
+            this.vars.edit.value          := ''
+            this.vars.content.value       := ''
+            this.vars.btns.remove.enabled := false
+            this.vars.btns.add.enabled    := false
+            this.vars.btns.add.text       := 'Add'
+        }
     }
 
     ; Redraws the scripts list without touching the path typed by the user
@@ -174,12 +180,15 @@ class ScriptManager {
         }
 
         this.scripts.ModifyCol()  ; Auto-size each column
-
-        if !this.scripts.edit._waitForAdding {
-            this.status.text := 'Loaded ' Scripts.Count ' scripts'
-            this.ResetScriptButtons(this.scripts)
-        }
+        
+        this.ResetScriptButtons(this.scripts)
         this.scripts.lastUpdated := A_TickCount
+        
+        static isStatusReady := false
+        if !isStatusReady {
+            this.status.text := 'Loaded ' Scripts.Count ' scripts'
+            isStatusReady := true
+        }
     }
 
     ; Redraws the scripts list and restores rows selected by the user
@@ -211,15 +220,13 @@ class ScriptManager {
 
         if current {
             this.scripts.Modify(current, 'Focus Vis')
-            if !this.scripts.edit._waitForAdding {
-                this.UpdateScriptButtons(this.scripts, this.scripts.GetText(current, 2))
-            }
+            this.UpdateScriptButtons(this.scripts, this.scripts.GetText(current, 2))
         }
     }
 
     RefreshScripts(*) {
         this.RedrawScripts()
-        this.scripts.edit.value := ''
+        this.scripts.script := ''
     }
 
     Refresh(*) {
@@ -285,6 +292,8 @@ class ScriptManager {
         l.content.value := l.GetText(row, 2)
 
         l.btns.remove.enabled := true
+        l.btns.add.enabled    := true
+        l.btns.add.text       := 'Update'
     }
 
     LoadScriptValue(l, row) {
@@ -293,13 +302,76 @@ class ScriptManager {
 
         path  := l.GetText(row, 1)
         state := l.GetText(row, 2)
-        l.edit.value  := path
+        l.script := path
 
         this.UpdateScriptButtons(l, state)
     }
+    
+    UpdateScriptValue(l) {
+        path  := ''
+        state := ''
 
-    UpdateScriptButtons(l, state) {
+        for script in l.script.Split(Vars['scriptsSep']) {
+            if !script
+                continue
+
+            script := ExpandVariables(script.Normalize())
+
+            for _path, _state in Scripts {
+                if _path.ShortName(1).Find(script) {
+                    path  := _path
+                    state := _state
+                    break
+                }
+            }
+        }
+
+        l.edit._waitForAdding := (path != '')
+        this.vars.edit._waitForAdding := false
+        
+        if !path {
+            l.btns.add.text := 'Add'
+            l.btns.add.enabled := true
+            l.btns.load.enabled := true
+            l.btns.remove.enabled := false
+            return
+        }
+
+        this.UpdateScriptButtons(l, state, true)
+        l.selected := path
+    }
+    
+    UpdateVariableValue(l) {
+        variable := l.variable
+        var := ''
+        for name, value in Vars {
+            if (name == 'scriptsSep' || value = 'unset')
+                continue
+
+            if (name == variable) {
+                var := name
+                break
+            }
+        }
+        
+        l.edit._waitForAdding := (var != '')
+        this.scripts.edit._waitForAdding := false
+        this.UpdateVariableButtons(l, var != '', true)        
+        
+        if var {
+            l.content.value := Vars[var]
+            l.selected := var
+        } else if !variable {
+            l.btns.add.enabled := false
+        }
+    }
+    
+    UpdateScriptButtons(l, state := 'enabled', force := false) {
         Critical(-1)
+        
+        if l.edit._waitForAdding && !force
+            return
+        
         if (state = 'disabled') {
             l.btns.add.Color(this.colors['enabled']).text := 'Enable'
             l.btns.add.default := true
@@ -319,9 +391,29 @@ class ScriptManager {
         l.btns.load.enabled := false
         l.btns.remove.enabled := true
     }
+    
+    UpdateVariableButtons(l, exists := false, force := false) {
+        if l.edit._waitForAdding && !force
+            return
+        
+        l.btns.add.enabled := true
+        if exists {
+            l.btns.add.text       := 'Update'
+            l.btns.remove.enabled := true
+            l.btns.remove.default := true        
+        } else {
+            l.btns.remove.enabled := false
+            l.btns.add.default    := true
+            l.btns.add.text       := 'Add'
+        }    
+    }
 
     ResetScriptButtons(l) {
         Critical(-1)
+        
+        if l.edit._waitForAdding
+            return
+        
         for name in l.btns.OwnProps()
             l.btns.%name%.Color()
 
@@ -331,6 +423,7 @@ class ScriptManager {
         l.btns.add.default    := true
         l.btns.add.text       := 'Add'
     }
+
 
     RunScripts(*) {
         _scripts := Map()
@@ -377,7 +470,8 @@ class ScriptManager {
         } else {
             return
         }
-
+        
+        this.vars.edit._waitForAdding := false
         this.RefreshVars()
     }
 
@@ -424,7 +518,8 @@ class ScriptManager {
         } else {
             Vars[name] := ExpandVariables(value)
         }
-
+        
+        this.vars.edit._waitForAdding := false
         this.RefreshVars()
     }
 
@@ -465,42 +560,10 @@ class ScriptManager {
             return
         }
 
-        this.scripts.edit.value := f
+        this.scripts.script := f
 
         this.scripts.btns.add.Color(this.colors['enabled'])
         this.scripts.btns.load.Color(this.colors['enabled']).enabled := true
-    }
-
-    ParsePath(l) {
-        path  := ''
-        state := ''
-
-        for script in l.edit.value.Split(Vars['scriptsSep']) {
-            if !script
-                continue
-
-            script := ExpandVariables(script.Normalize())
-
-            for _path, _state in Scripts {
-                if _path.ShortName(1).Find(script) {
-                    path  := _path
-                    state := _state
-                    break
-                }
-            }
-        }
-
-        l.edit._waitForAdding := (path != '')
-        if !path {
-            l.btns.add.text := 'Add'
-            l.btns.add.enabled := true
-            l.btns.load.enabled := true
-            l.btns.remove.enabled := false
-            return
-        }
-
-        this.UpdateScriptButtons(l, state)
-        l.selected := path
     }
 
     SetSeparator(*) {
