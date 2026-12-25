@@ -315,7 +315,8 @@ class ScriptManager {
             l.btns.run.Color(this.colors['running']).enabled := true
             l.btns.close.Color(this.colors['disabled']).enabled := true
         }
-
+        
+        l.btns.load.enabled := false
         l.btns.remove.enabled := true
     }
 
@@ -467,7 +468,7 @@ class ScriptManager {
         this.scripts.edit.value := f
 
         this.scripts.btns.add.Color(this.colors['enabled'])
-        this.scripts.btns.load.Color(this.colors['enabled'])
+        this.scripts.btns.load.Color(this.colors['enabled']).enabled := true
     }
 
     ParsePath(l) {
@@ -491,8 +492,10 @@ class ScriptManager {
 
         l.edit._waitForAdding := (path != '')
         if !path {
-            l.btns.add.enabled := true
             l.btns.add.text := 'Add'
+            l.btns.add.enabled := true
+            l.btns.load.enabled := true
+            l.btns.remove.enabled := false
             return
         }
 

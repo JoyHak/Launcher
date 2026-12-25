@@ -1,14 +1,14 @@
 ParseScripts(scriptsList, separator := ';', state := 'enabled') {
     _scripts := Map()
+    missing  := ''
     if !(scriptsList && separator)
         return _scripts
 
     ParseArgScripts:
     for script in scriptsList.Split(separator) {
+        script := ExpandVariables(script.Normalize())
         if !script
             continue
-
-        script := ExpandVariables(script.Normalize())
 
         if FileExist(script) {
             Verbose('Found "' script '"')
@@ -24,10 +24,13 @@ ParseScripts(scriptsList, separator := ';', state := 'enabled') {
                 continue ParseArgScripts
             }
         }
-
-        Warning(script, 'Script not found')
+        
+        missing .= script '`n'
     }
-
+    
+    if missing
+        Warning('Scripts not found:`n' missing, 'Scripts not found')
+    
     return _scripts
 }
 
