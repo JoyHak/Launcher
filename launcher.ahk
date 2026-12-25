@@ -139,6 +139,63 @@ PrintHelp(*) {
       ]).Print()
 }
 
+MsgHelp(*) {
+    MsgBox('
+    (`
+    Add
+      Adds a new script or an executable from the specified path.
+      May contain variables: %A_ScriptFullPath%, %WinDir%\Script.py
+      Can be relative to the Launcher directory: Lib\Core.ahk
+      Adds paths from the file if it is prefixed with @ (see below):
+      @C:\list.txt, @myscripts.txt
+    
+    Load
+      Reads all paths from specified file and adds them.
+      It may contain paths, variables and
+      strings, separated by specified "separator":
+        C:\s1.ahk`;`C:\s2.ahk
+        C:\%A_Temp%\s3.ahk
+        C:\%myvar%\s4.ahk
+
+    Remove
+      Forgets script(s). Removes them and disables autorun.
+    
+    Disable
+      Disables script(s). 
+      Disables "Run", "Close", autorun and other operations.
+      
+    Run
+      Launches script(s) if they are not disabled.
+
+    Close
+      Closes script(s) even if they are disabled but still running.
+      
+    Refresh
+      Updates visible information: scripts, states, variables.
+)')
+}
+
+MsgVarsHelp(*) {
+    MsgBox('
+    (`
+    In addition to environment variables, you can add your own variable.
+    It can be used to give a name to any path, file or as shortland:  
+      mainDir=C:\Scripts\DarkGui
+      ahk=AutoHotkey
+      
+    You can include variables in "script path" field below.
+    Add and Remove scripts by using variables and names.
+    Load file, that contains variables inside:
+      %mainDir%\GUI.ahk
+      %mainDir%\Core.ahk
+    
+    Variable can be removed by entering empty value or "unset":
+        mainDir=
+        mainDir=unset
+        
+        or you can select any variable and press Remove.
+)')
+}
 
 KeyHistory(0)
 ListLines(false)
