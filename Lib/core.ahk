@@ -5,11 +5,11 @@ GetShortName(path, offset := 2) {
     ) {
         return SubStr(path, pos + 1)
     }
-    
+
     return path
 }
 
-({}.DefineProp)(String.prototype, 'ShortName', {call: GetShortName})
+String.prototype.DefineProp('ShortName', {call: GetShortName})
 
 RunScripts(scriptsMap, *) {
     if !scriptsMap.count
@@ -31,13 +31,13 @@ CloseScripts(scriptsMap, *) {
         return
 
     errors := ''
-    
+
     ParseScripts:
     for script, state in scriptsMap {
-        processQuery := 
+        processQuery :=
         (Join`s
-           "select processId, commandLine 
-            from Win32_Process 
+           "select processId, commandLine
+            from Win32_Process
             where CommandLine like '%" script.ShortName(1) "%'"
         )
 
@@ -48,38 +48,38 @@ CloseScripts(scriptsMap, *) {
                 continue ParseScripts
             }
         }
-    
+
         if !RunWait('taskkill /fi "WINDOWTITLE eq ' script '*',, 'hide')
             Console('Closed "' script '"', 'green')
         else
             errors .= script . A_Space
     }
-    
+
     if errors
         Err(errors, 'Close scripts')
 }
 
 CreateScriptsGroup() {
     static group := 'Scripts'
-    
+
     for script in Scripts {
         if script.ShortName(1).Find('.exe', -1)
             GroupAdd(group, 'ahk_exe ' script)
         else
-            GroupAdd(group, script)    
-    }  
-    
+            GroupAdd(group, script)
+    }
+
     return group
 }
 
 GetRunningScripts() {
     _DetectHiddenWindows := A_DetectHiddenWindows
     DetectHiddenWindows(true)
-    
+
     static group := CreateScriptsGroup()
     _windows  := WinGetList('ahk_group ' group)
     (_scripts := Map()).capacity := _windows.capacity
-    
+
     for hwnd in _windows {
         title := WinGetTitle(hwnd)
         if title.Find('.ahk')
@@ -90,7 +90,7 @@ GetRunningScripts() {
         if path
             _scripts.Set(path, 'running')
     }
-  
-    DetectHiddenWindows(_DetectHiddenWindows) 
+
+    DetectHiddenWindows(_DetectHiddenWindows)
     return _scripts
 }
