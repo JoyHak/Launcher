@@ -48,7 +48,11 @@ class ScriptManager {
         ; Syntax sugar to improve readability and alignment
         f(name) => this._Fn(name)
         r(base, name) => this._Ref(base, name)
-
+        
+        ; Additional methods for readability
+        Gui.ListView.Prototype.DefineProp('Selected', { Get: f('GetSelected'), Set: f('SetSelected')})
+        Gui.ListView.Prototype.DefineProp('Script',   { Get: f('GetValue'),    Set: f('SetValue')})
+        Gui.ListView.Prototype.DefineProp('Variable', { Get: f('GetValue'),    Set: f('SetValue')})
         Gui.Control.Prototype.DefineProp(
             'DebounceEvent', { Call: (ctrl, event, timeoutMs, methodName, args*) =>
                 ctrl.OnEvent(
@@ -56,8 +60,8 @@ class ScriptManager {
                     (*) => this._DebounceCall(timeoutMs, methodName, args*)
                 )
             }
-        )
-
+        )        
+        
         new := 'xm y+10'
         ui := Settings(, 'Script manager')
 
@@ -223,33 +227,25 @@ class ScriptManager {
         this.UpdateScripts()
     }
 
-    GetSelected(listView, column := 1) {
+    GetSelected(l, column := 1) {
         rows := []
         row  := lastRow := 0
 
         loop {
-            if !(row := listView.GetNext(lastRow))
-                 row := listView.GetNext(lastRow, 'Focused')
+            if !(row := l.GetNext(lastRow))
+                 row := l.GetNext(lastRow, 'Focused')
 
             if (row = 0)
                 break
 
             lastRow := row
-            rows.Push(listView.GetText(row, column))
+            rows.Push(l.GetText(row, column))
         }
 
         if !rows.length
             this.status.text := 'Nothing selected'
 
         return rows
-    }
-
-    GetValue(listView) {
-        value := listView.edit.value.Normalize()
-        if !value
-            this.status.text := 'Value is empty'
-
-        return value
     }
 
     SetSelected(l, value) {
@@ -267,6 +263,18 @@ class ScriptManager {
         if target {
             l.Modify(target, 'Select Focus Vis')
         }
+    }
+    
+    GetValue(l) {
+        value := l.edit.value.Normalize()
+        if !value
+            this.status.text := 'Value is empty'
+
+        return value
+    }
+    
+    SetValue(l, value) {
+        l.edit.value := value.Normalize()
     }
 
     LoadVarValue(l, row) {
@@ -325,7 +333,7 @@ class ScriptManager {
 
     RunScripts(*) {
         _scripts := Map()
-        for script in this.GetSelected(this.scripts) {
+        for script in this.scripts.selected {
             if !Scripts.Has(script) {
                 Warning('Cannot run non-existing script "' script '"')
                 continue
@@ -342,7 +350,7 @@ class ScriptManager {
 
     CloseScripts(*) {
         _scripts := Map()
-        for script in this.GetSelected(this.scripts) {
+        for script in this.scripts.selected {
             if !Scripts.Has(script) {
                 Warning('Cannot close non-existing script "' script '"')
                 continue
@@ -358,7 +366,7 @@ class ScriptManager {
     }
 
     RemoveVariables(*) {
-        for name in this.GetSelected(this.vars) {
+        for name in this.vars.selected {
             if !Vars.Has(name) {
                 Warning('Cannot remove non-existing variable "' name '"')
                 continue
@@ -373,7 +381,7 @@ class ScriptManager {
     }
 
     RemoveScripts(*) {
-        for script in this.GetSelected(this.scripts) {
+        for script in this.scripts.selected {
             if !Scripts.Has(script) {
                 Warning('Cannot remove non-existing script "' script '"')
                 continue
@@ -388,7 +396,7 @@ class ScriptManager {
     }
 
     DisableScripts(*) {
-        for script in this.GetSelected(this.scripts) {
+        for script in this.scripts.selected {
             if !Scripts.Has(script) {
                 Warning('Cannot disable non-existing script "' script '"')
                 continue
@@ -403,7 +411,7 @@ class ScriptManager {
     }
 
     AddVariable(*) {
-        if !(name := this.GetValue(this.vars))
+        if !(name := this.vars.variable)
             return
 
         value := this.vars.content.value.Normalize()
@@ -420,7 +428,7 @@ class ScriptManager {
     }
 
     AddScript(*) {
-        if !(path := this.GetValue(this.scripts))
+        if !(path := this.scripts.script)
             return
 
         path := ExpandVariables(path)
@@ -439,7 +447,7 @@ class ScriptManager {
     }
 
     LoadScript(*) {
-        if !(path := this.GetValue(this.scripts))
+        if !(path := this.scripts.script)
             return
 
         for script, state in ParseFile(path, Vars['scriptsSep'])
@@ -463,8 +471,8 @@ class ScriptManager {
     }
 
     ParsePath(l) {
-        path  := ""
-        state := ""
+        path  := ''
+        state := ''
 
         for script in l.edit.value.Split(Vars['scriptsSep']) {
             if !script
@@ -481,7 +489,7 @@ class ScriptManager {
             }
         }
 
-        l.edit._waitForAdding := (path != "")
+        l.edit._waitForAdding := (path != '')
         if !path {
             l.btns.add.enabled := true
             l.btns.add.text := 'Add'
@@ -489,7 +497,7 @@ class ScriptManager {
         }
 
         this.UpdateScriptButtons(l, state)
-        this.SetSelected(l, path)
+        l.selected := path
     }
 
     SetSeparator(*) {
